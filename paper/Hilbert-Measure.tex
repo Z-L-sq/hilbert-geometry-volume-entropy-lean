@@ -1,0 +1,231 @@
+% Compile with XeLaTeX. All diagrams are drawn in TikZ.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm,top=22mm,bottom=21mm,headheight=22pt,headsep=14pt,footskip=25pt]{geometry}
+\usepackage{fontspec,amsmath,amssymb,mathtools,booktabs,xcolor,tikz,fancyhdr}
+\setmainfont{Latin Modern Roman}
+\IfFontExistsTF{Lato}{\setsansfont{Lato}}{\setsansfont{Latin Modern Sans}}
+\definecolor{ink}{HTML}{132E42}
+\definecolor{teal}{HTML}{006D68}
+\definecolor{amber}{HTML}{B64B25}
+\definecolor{grayblue}{HTML}{496174}
+\definecolor{light}{HTML}{EAF5F3}
+\definecolor{rulec}{HTML}{B6C9CC}
+\usepackage[colorlinks=true,urlcolor=teal,linkcolor=teal,pdftitle={Hilbert measure and the cost of approximating a convex body}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\bfseries\color{teal}MAT202\enspace / \enspace MATHEMATICAL ANALYSIS II}
+\fancyhead[R]{\sffamily\footnotesize\color{grayblue}HILBERT MEASURE\enspace / \enspace RESEARCH NOTE}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .5pt\hfill}}
+\fancyfoot[L]{\sffamily\footnotesize\color{grayblue}Discussion draft\enspace\textperiodcentered\enspace 28 December 2026}
+\fancyfoot[R]{\sffamily\footnotesize\color{teal}\bfseries\thepage\enspace / \enspace 5}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5.5pt}
+\setlength{\abovedisplayskip}{6.0pt}\setlength{\belowdisplayskip}{6.0pt}
+\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{4pt}
+\newcommand{\head}[2]{{\sffamily\bfseries\color{teal}\small #1\par}\vspace{-1pt}{\sffamily\bfseries\color{ink}\fontsize{21}{24}\selectfont #2\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\sffamily\bfseries\color{teal}\large #1}\par\nobreak\vspace{-3pt}}
+\newcommand{\accentword}[1]{{\sffamily\bfseries\color{teal}#1}}
+\newcommand{\boxline}[1]{\par\vspace{2pt}{\setlength{\fboxsep}{9pt}\colorbox{light}{\parbox{\dimexpr\linewidth-18pt\relax}{#1}}}\par\vspace{1pt}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\operatorname{Ent}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\vol}{\operatorname{vol}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\flag}{\mathrm{flag}}
+\newcommand{\fac}{\mathrm{facet}}
+\newcommand{\allf}{\mathrm{all}}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\sph}{\mathbb S}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\begin{document}\color{ink}\raggedbottom
+\head{01 \quad THE QUESTION}{Can vertex counts predict Hilbert volume growth?}
+Think of a circle approximated by an inscribed polygon. Halving the angle between consecutive vertices cuts the error by roughly a factor of four. How much does this cost of approximation tell us about the volume of large balls \emph{inside} a convex body?
+
+\sub{Two circles, two independent angles}
+Let $D$ be the closed unit disk in $\R^2$. Put one copy in each of two perpendicular coordinate planes in $\R^4$ and take their convex hull,
+\[
+ K=\conv\big((D\times\{0\})\cup(\{0\}\times D)\big)
+   =\{(x,y)\in\R^2\times\R^2:\norm{x}_2+\norm{y}_2\le1\}.
+\]
+Replace each disk by a regular $m$-gon. Their $2m$ vertices suffice, but a three-dimensional facet pairs one edge from each polygon. There are $m^2$ possible pairs.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\small]
+\foreach \x/\angle/\letter/\cc in {0/22.5/x/teal,4.2/112.5/y/amber}{
+\begin{scope}[shift={(\x,0)}]
+\draw[rulec,line width=.65pt] (0,0) circle (1.20);
+\draw[draw=\cc,fill=\cc!5,line width=.9pt] (0:1.20) \foreach \a in {45,90,...,315}{--(\a:1.20)} --cycle;
+\foreach \a in {0,45,...,315}{\fill[\cc] (\a:1.20) circle (1.6pt);}
+\draw[\cc,line width=2.8pt] ({\angle-22.5}:1.20)--({\angle+22.5}:1.20);
+\draw[->,\cc,line width=.9pt] (0,0)--(\angle:1.06);
+\fill[ink] (0,0) circle (1.3pt);
+\node[below,text=\cc] at (0,-1.26) {$\letter$-plane\enspace $\cdot$\enspace 8 vertices};
+\end{scope}}
+\node[grayblue] at (2.1,0){\Large $+$};
+\draw[->,grayblue,thick] (6.12,0)--(7.54,0);
+\begin{scope}[shift={(8.4,-1.2)}]
+\fill[teal!12] (0,0) rectangle (.3,2.4);
+\fill[amber!15] (0,.6) rectangle (2.4,.9);
+\draw[step=.3,rulec,thin] (0,0) grid (2.4,2.4);
+\fill[ink] (0,.6) rectangle (.3,.9);
+\node[below,text=ink] at (1.2,-.06) {64 edge pairs};
+\node[teal,above] at (1.2,2.43) {$x$-edge};
+\node[amber,rotate=90] at (-.28,1.2) {$y$-edge};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\vspace{-5pt}
+\sub{What exactly is being tested?}
+For a convex body $C\subset\R^d$, let $N_j(\eps,C)$ be the minimum count of type $j$ among convex polytopes $P$ with Euclidean Hausdorff distance $d_H(P,C)\le\eps$. Each set must lie within distance $\eps$ of the other. Count vertices, facets, all nonempty faces, or complete flags. A flag is a nested chain of faces of dimensions $0,1,\ldots,d$, ending in $P$. Write
+\[
+ a_j(C)=\liminf_{\eps\downarrow0}\frac{\log N_j(\eps,C)}{\log(1/\eps)},\qquad
+ \E(C)=\liminf_{R\to\infty}\frac{\log\mu_C(B_H(p,R))}{R}.
+\]
+Here $p\in\operatorname{int}C$ is fixed. We use the Hilbert distance $\tfrac12\log$ of the cross ratio and the Busemann volume, called \emph{Hilbert measure} in [1]. Page 4 gives the precise density.
+
+Vernicos proved $\E=2a_v$ in dimensions two and three [2]. Vernicos and Walsh asked which of the four exponents agree [3, p.~1298]. Their Theorem 1 gives $\E=2a_{\flag}$ in every dimension, also for upper limits. Does $\E=2a_v$ persist?
+\boxline{\accentword{Four-dimensional counterexample.}\quad For $K$ we obtain $a_v=1/2$ and $a_{\flag}=1$, so $\E(K)=2$ while $2a_v(K)=1$. The key is to control \emph{every} approximating polytope. Pages 4--5 give an independent integral calculation.}
+
+\sub{The connection to analysis}
+For a set of Jordan content zero, one finds a finite rectangular cover of arbitrarily small total volume. Here the parameter square has fixed positive area. Once each covering rectangle has area at most $C\eps$, we need at least $4\pi^2/(C\eps)$ of them. This reversal of the familiar covering argument is the main step in the proof.
+\newpage
+\head{02 \quad THE PROOF}{Why a better choice of vertices cannot fix the gap}
+Work with $k\ge 2$ disks at once. Put $N(z)=\sum_{i=1}^k\norm{z_i}_2$ for $z_i\in\R^2$ and $K_k=\{N\le1\}$, so $K_2=K$. Decomposing a point into its block directions with weights $\norm{z_i}_2$ and assigning leftover weight to the origin proves the convex hull description.
+\sub{1 \quad An explicit approximation}
+Use regular inscribed $m$-gons in all $k$ disks and take their convex hull $P_m$. Its error is at most $1-\cos(\pi/m)\le\pi^2/(2m^2)$, since $\cos(\pi/m)K_k\subset P_m\subset K_k$ and $K_k$ lies in the Euclidean unit ball. It has $km$ vertices. A supporting functional maximizes on the convex hull of the maximizing faces of the blocks tied for the largest support value. Each such face has at most two vertices. A facet needs at least $2k$ vertices, so every block must supply an edge. Conversely any choice of edges works by normalizing each supporting functional to value one. In each block the two endpoints are linearly independent because their line misses zero. Disjoint blocks give $2k$ independent vectors in all. The facet is a simplex. Thus
+\[
+   \#\text{facets}=m^k,\qquad \#\text{flags}=(2k)!\,m^k.
+\]
+Taking $m=\lceil\pi/\sqrt{2\eps}\rceil$ gives the required upper bounds for small $\eps$.
+\sub{2 \quad How many vertices are unavoidable?}
+Take any admissible $P$ and $0<\eps<1/4$. For each unit vector $u$ in block $i$ some vertex $z$ satisfies $z_i\cdot u\ge1-\eps$, by approximating the corresponding point of the disk and maximizing a linear function. Also $\norm{z_i}_2\le1+\eps$. Thus a single vertex covers an arc of length at most $2\alpha$, where
+\[
+ \alpha=\arccos\frac{1-\eps}{1+\eps}=2\arctan\sqrt{\eps}.
+\]
+A vertex serving two blocks would have $\norm{z_i}_2+\norm{z_j}_2\ge2(1-\eps)>1+\sqrt2\eps$, impossible by Cauchy--Schwarz and $P\subset K_k+\eps B_2^{2k}$. Each block needs at least $\lceil\pi/\alpha\rceil$ separate vertices. This is exact. Use this many vertices per polygon at radius $1+\eps$. The inradius is at least $1-\eps$, so the hull lies between $(1\pm\eps)K_k$ and has error at most $\eps$. Thus
+\[
+  N_v(\eps,K_k)=k\left\lceil\frac{\pi}{2\arctan\sqrt\eps}\right\rceil\qquad (0<\eps<1/4).
+\]
+\sub{3 \quad A facet must handle all angles at once}
+Write $\delta=\sqrt{k}\eps$. The inclusion $B_2^{2k}/\sqrt{k}\subset K_k$ gives $(1-\delta)K_k\subset P\subset(1+\delta)K_k$. Indeed the support functions in every unit direction differ by at most $\eps$, while that of $K_k$ is at least $1/\sqrt k$. Here a support function is the maximum dot product in a given direction. Its inequalities determine a closed convex set by separation. For each $(u_1,\dots,u_k)\in(\sph^1)^k$, the ray through $(u_1,\dots,u_k)/k$ hits some facet at $r(u_1,\dots,u_k)/k$ with $r\le1+\delta$. Write its inequality as $\sum b_i\cdot z_i\le1$. Setting $c_i=(1-\delta)b_i$ yields $\norm{c_i}_2\le1$ and
+\[
+ 0\le 1-c_i\cdot u_i\le \sum_j (1-c_j\cdot u_j)
+ = k-\frac{k(1-\delta)}r\le \frac{2k\delta}{1+\delta}.
+\]
+Since $1-\cos\theta\ge2\theta^2/\pi^2$ for $|\theta|\le\pi$, each angle lies in an arc of length $O_k(\sqrt{\eps})$ about the direction of $c_i$ for sufficiently small $\eps$. The resulting boxes cover the angle space of volume $(2\pi)^k$. Hence every $P$ needs at least $c_k\eps^{-k/2}$ facets, each in a flag. Together with step 1 this gives $a_v=1/2$ and $a_{\fac}=a_{\flag}=k/2$, with actual limits.
+
+\newpage
+\head{03 \quad CONSEQUENCES}{What the four counts tell us}
+\sub{A comparison in the same dimension}
+Write $I=[-1,1]$. For a polytope let $T$ count all nonempty faces, including the body, and $F$ count flags. Every face extends to a flag, so $T\le(d+1)F$. A facet also extends to a flag and distinct facets require distinct flags. These inequalities apply before minimizing and hence after minimizing. We write $A\gtrsim B$ when $A\ge cB$ for some fixed $c>0$ and all small errors.
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lccccc@{}}
+\toprule
+\textsf{Four-dimensional body} & $a_v$ & $a_{\fac}$ & $a_{\allf}$ & $a_{\flag}$ & $\E$\\
+\midrule
+$D\times I^2$ & $1/2$ & $1/2$ & $1/2$ & $1/2$ & $1$\\
+$K_2$ & $1/2$ & $1$ & $1$ & $1$ & $2$\\
+$D\times D$ & $1$ & $1/2$ & $1$ & $1$ & $2$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+For $D\times I^2$, replace $D$ by a regular $m$-gon. The resulting simple polytope has $4m$ vertices, each in $4!$ flags. Projection onto $D$ forces $\gtrsim\eps^{-1/2}$ vertices. A central section parallel to $D$ lies between the disks of radii $1\pm\eps$ by the support argument on page 2. Its edges come from distinct facets, so the same lower bound holds for facets.
+
+For $D\times D$, replacing both disks costs at most $\sqrt2(1-\cos(\pi/m))$ in error, with $m^2$ vertices, $2m$ facets and $4!m^2$ flags. The same section argument applies. For any approximant, maximize $u\cdot x+v\cdot y$ with $u,v\in\sph^1$. Its maximum is at least $2-\sqrt2\eps$, and each summand is at most $1+\eps$. Thus one maximizing vertex covers area $O(\eps)$ in the two angles, forcing $\gtrsim\eps^{-1}$ vertices.
+
+\accentword{The one universal equality in dimension four.}
+The table rules out five of the six pairwise equalities. For the last, slice off a tiny neighborhood of a vertex. The cut gives its vertex figure, a three-dimensional polytope with at most three times as many edges as vertices. Each edge yields four flags there, corresponding to flags beginning at the original vertex. Summing over the vertex figures gives $F\le24 f_1\le24T$, where $f_1$ counts edges of the original polytope [4, p.~1]. Together with $T\le5F$ this proves $a_{\allf}=a_{\flag}$ for all four-dimensional bodies.
+\sub{The largest possible factor}
+The flag upper bound theorem [4, p.~1] gives $F(P)\le C_d\,v(P)^{\lfloor d/2\rfloor}$. Here $v(P)$ counts vertices. Polarity swaps vertices and facets and reverses flags, so the same bound holds in terms of facets. Apply the bounds separately to polytopes minimizing each count. With [3] this proves, for $d\ge2$,
+\[
+ 2\max(a_v,a_{\fac})\ \le\ \E\ \le\
+ 2\lfloor d/2\rfloor\min(a_v,a_{\fac}).
+\]
+The coefficient on the right is sharp. Use $K_k$ in $d=2k$ and $K_k\times I$ in $d=2k+1$. In the odd case, projection gives a vertex lower bound and taking products at most doubles the vertex count. The $m^k$ facets of the approximating $P_m$ give $m^k$ prism facets, with two more copies of $P_m$, for $O_k(m^k)$ flags in all. A central section forces $\gtrsim_k\eps^{-k/2}$ facets by page 2. For $k=1$ use $D$ or $D\times I$.
+\boxline{\accentword{A remaining question.} In all dimensions, does $a_{\allf}=a_{\flag}$ hold? The polynomial estimate $F\le C_d T^4$ in [4] yields $a_{\flag}\le4a_{\allf}$, which leaves room for a gap. No claim of priority is made for these examples.}
+
+\newpage
+\head{04 \quad DIRECT CALCULATION \enspace / \enspace I}{From Hilbert distance to an ordinary integral}
+We now compute the leading coefficient of the volume, independently of the flag theorem. Write $\omega_n=\pi^{n/2}/\Gamma(1+n/2)$ for the Euclidean unit ball volume. For two interior points $p,q$ of $K_k$, let $a,b$ be the boundary points on their line, ordered $a,p,q,b$. By definition [1],
+\[
+ d_H^{\rm Hil}(p,q)=\tfrac12\log\frac{|q-a|\,|p-b|}{|p-a|\,|q-b|},
+ \qquad B_H(0,R)=(\tanh R)K_k .
+\]
+The second equality follows from the first by central symmetry. We use closed balls. For $v\ne0$, let $\lambda_\pm(v)>0$ satisfy $N(\lambda_\pm p\pm v)=\lambda_\pm$ and set $\lambda_\pm(0)=0$. These are the reciprocals of the travel times from $p$ to the boundary in directions $\pm v$. The tangent unit ball $U_p$ and the measure are
+\[
+ U_p=\{v:\lambda_+(v)+\lambda_-(v)<2\},\qquad
+ \mu_{K_k}(A)=\int_A\frac{\omega_{2k}}{\vol_{2k}(U_p)}\dd p.
+\]
+\sub{Turn the tangent ball into a sum of ellipse distances}
+Set $E_p=\{w:N(p+w)+N(p-w)<2\}$. Then the change of variables
+\[
+ w\longmapsto v=w+(1-N(p+w))p
+\]
+maps $E_p$ bijectively onto $U_p$. Indeed, $a'=N(p+w)$ gives $a'p+v=p+w$, hence $a'=\lambda_+(v)$. The inequality $\lambda_-(v)<2-a'$ is precisely $N(p-w)<2-a'$. This uses strict decrease of $s\mapsto N(sp\pm v)-s$ for $s\ge0$, since $N(p)<1$. The inverse is $w=v+(\lambda_+(v)-1)p$. By the reverse triangle inequality, the ratio of output to input distances in $N$ lies in $[1-N(p),1+N(p)]$. Both maps are Lipschitz, so both preserve null sets. The absolute Jacobian is $1-\nabla N(p+w)\cdot p$ wherever the gradient exists.
+\sub{Integrate out the angles}
+Rotate each block to write $p_i=(t_i,0)$ with $t_i>0$, and put $h=1-\sum_i t_i$. Blocks with $t_i=0$ form a null set of base points. For $x_i>0$, $\theta_i\in[0,2\pi)$ set
+\[
+ \rho_i=t_i+hx_i,\quad b_i=\sqrt{\rho_i^2-t_i^2},\quad
+ c_i=\cos\theta_i,\quad w_i=(\rho_i c_i,b_i\sin\theta_i).
+\]
+The focal distances are $\norm{p_i\pm w_i}_2=\rho_i\pm t_i c_i$. Their sum determines $\rho_i$, then the two coordinates determine $\theta_i$ off the focal segment. Thus $E_p$ corresponds, up to null sets, to $\Delta=\{x_i>0:\sum_i x_i<1\}$ times the angle ranges. Differentiating gives
+\[
+ \left|\frac{\partial w_i}{\partial(x_i,\theta_i)}\right|
+ =\frac{h(\rho_i^2-t_i^2 c_i^2)}{b_i},\quad
+ 1-\nabla N(p+w)\cdot p
+ =h\left(1+\sum_i\frac{t_i x_i(1-c_i)}{\rho_i+t_i c_i}\right).
+\]
+For example, block $i$ contributes $t_i(t_i+\rho_i c_i)/(\rho_i+t_i c_i)$ to $\nabla N(p+w)\cdot p$. Subtract it from $t_i$ and use $\rho_i-t_i=h x_i$ to get the sum above.
+
+The factor $\rho_i+t_i c_i$ cancels in each correction term. The two angular integrals are
+\[
+ \int_0^{2\pi}(\rho_i^2-t_i^2 c_i^2)\dd\theta_i=\pi(2\rho_i^2-t_i^2),\qquad
+ \int_0^{2\pi}(1-c_i)(\rho_i-t_i c_i)\dd\theta_i=\pi(2\rho_i+t_i).
+\]
+Applying Fubini's theorem now gives
+\[
+ \vol_{2k}(U_p)=h\int_\Delta
+ \prod_i\frac{\pi h(2\rho_i^2-t_i^2)}{b_i}
+ \left(1+\sum_i\frac{t_i x_i(2\rho_i+t_i)}{2\rho_i^2-t_i^2}\right)\dd x .
+\]
+
+\newpage
+\head{05 \quad DIRECT CALCULATION \enspace / \enspace II}{The leading coefficient of the ball volume}
+Put $u_i=h x_i/t_i$, $A(u)=\sqrt{2}(1+4u+2u^2)/\sqrt{2+u}$ and $B(u)=\sqrt{2}(3+2u)/\sqrt{2+u}$. Factoring the previous integral gives
+\[
+ \begin{aligned}
+ V_p:=\vol_{2k}(U_p)&=(\pi/\sqrt2)^k h^{1+k/2}\prod_i t_i^{3/2}\, W(h,t),\\
+ W(h,t)&=\int_\Delta\left(\prod_i A(u_i)+\sum_i x_i B(u_i)
+ \prod_{j\ne i} A(u_j)\right)\prod_i x_i^{-1/2}\dd x .
+ \end{aligned}
+\]
+Both $A$ and $B$ increase on $[0,\infty)$. At $u_i=0$ the bracket is $1+3\sum_i x_i$, so
+\[
+ W(h,t)\ge W_0=\frac{\pi^{k/2}}{\Gamma(1+k/2)}\frac{4k+2}{k+2}.
+\]
+Here the simplex integral of $\prod x_i^{-1/2}$ is $\pi^{k/2}/\Gamma(1+k/2)$ and its weighted mean of $\sum_i x_i$ is $k/(k+2)$, by repeated beta integration. If all $t_i\ge h$, the functions have bounded derivatives for $0\le u_i\le1$. Otherwise use $W\ge W_0$. Thus
+\[
+ 0\le W_0^{-1}-W(h,t)^{-1}\le C_k\sum_i\min(1,h/t_i).
+\]
+\sub{Control the part near a vanishing block}
+Set $H=1-\tanh R$ and $t_i=(1-h)s_i$, where $\sum s_i=1$, $s_i>0$. Write $\Sigma$ for this simplex with $\dd s=\dd s_1\cdots\dd s_{k-1}$. The Jacobian for $t$ is $(1-h)^{k-1}$. Polar coordinates give $\dd p=(2\pi)^k\prod_i t_i\dd t$ after integrating the angles. Consequently
+\[
+ \mu_{K_k}(B_H(0,R))=
+ \omega_{2k}(2\sqrt2)^k\int_H^1
+ \frac{(1-h)^{k/2-1}}{h^{1+k/2}}
+ \int_\Sigma \frac{\prod_i s_i^{-1/2}}{W(h,(1-h)s)}\dd s\dd h.
+\]
+For $h<1/4$, replacing $1/W$ by $1/W_0$ in the inner integral costs $O_k(\sqrt h)$. Indeed, each error term is bounded by a constant times
+$\int_0^1\min(1,2h/s)s^{-1/2}(1-s)^{(k-3)/2}\dd s$.
+Split at $2h$ and $1/2$. The three bounds are $O(\sqrt h)$, $O(h\int_{2h}^{1/2}s^{-3/2}\dd s)$ and $O_k(h)$, respectively. The inner main term is $\pi^{k/2}/(\Gamma(k/2) W_0)$. The part $h\ge1/4$ stays bounded. Using $H=2/(e^{2R}+1)$ and integrating in $h$, for $k\ge2$ we get
+\boxline{\centering $\displaystyle \mu_{K_k}(B_H(0,R))=
+ \omega_{2k}\,\frac{2^k(k+2)}{4k+2}\,e^{kR}+O_k(e^{(k-1)R}).$}
+In particular $\mu_{K_2}(B_H(0,R))=(4\pi^2/5)e^{2R}+O(e^R)$. The normalization matters for this coefficient. Taking the logarithm and dividing by $R$ recovers the entropy $2$.
+\sub{References}
+{\small\setlength{\parskip}{2pt}
+[1] C. Vernicos. \emph{On the Hilbert geometry of products}, p.~3. \arx{1109.0187}.\par
+[2] C. Vernicos. \emph{Approximability of convex bodies and volume entropy in Hilbert geometry}. Pacific J. Math. 287 (2017), Theorem 1. \arx{1207.1342}.\par
+[3] C. Vernicos and C. Walsh. \emph{Flag-approximability of convex bodies and volume growth of Hilbert geometries}. Ann. Sci. Éc. Norm. Supér. 54 (2021), 1297--1314. \arx{1809.09471}.\par
+[4] A. Bondarenko and D. Poliakova. \emph{Flags, faces and Kalai's $3^d$ conjecture}, p.~1. Preprint, 24 December 2026. \arx{2612.40105}.\par}
+
+\end{document}
